@@ -2,6 +2,8 @@
 
 Cyber Narrative Radar is a portfolio-grade cybersecurity self-starter project inspired by the public concept behind narrative-intelligence platforms such as Narravance and ChatterFlow, but adapted for cybersecurity early warning rather than trading.
 
+**Live dashboard:** [https://cyber-narrative-radar-web.onrender.com](https://cyber-narrative-radar-web.onrender.com)
+
 ## Portfolio presentation
 
 **Pitch:** A local-first cybersecurity narrative intelligence MVP that turns public chatter into explainable early-warning alerts for watchlist organizations.
@@ -202,6 +204,11 @@ Use the root `render.yaml` Blueprint to deploy both services:
    - Frontend `VITE_API_BASE_URL` ← API public URL (baked at build time)
 
 After deploy, open the static site URL and confirm `/api/health` on the API service.
+
+Current deployment:
+
+- Dashboard: [https://cyber-narrative-radar-web.onrender.com](https://cyber-narrative-radar-web.onrender.com)
+- API health: [https://cyber-narrative-radar-api.onrender.com/api/health](https://cyber-narrative-radar-api.onrender.com/api/health)
 
 Optional: replace the default SQLite `DATABASE_URL` with Render Postgres in the API service settings for durable storage.
 
