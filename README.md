@@ -4,6 +4,43 @@ Cyber Narrative Radar is a portfolio-grade cybersecurity self-starter project in
 
 **Live dashboard:** [https://cyber-narrative-radar-web.onrender.com](https://cyber-narrative-radar-web.onrender.com)
 
+## Using the dashboard
+
+Open the live link above. The site is a single page with a menu on the left and a status bar across the top. You do not need an account.
+
+The status bar has two clocks:
+
+- **View refreshed** is when this browser last loaded the page. It includes a date and time, such as `15s ago · Oct 7, 2026, 5:43 PM`.
+- **Data collected** is when public posts were last gathered. If the server just woke up, this falls back to the date of the newest post already stored.
+- **Collecting public feeds…** appears while a collection run is in progress.
+- If the last run failed, a short error line appears under those clocks.
+- **Refresh** reloads the page you are on. It keeps your search, filters, and selected organization.
+
+On a free host the API can sleep. If you see “The service is waking up,” wait about a minute and press Refresh. Each page also shows **View refreshed** with the date, so that time is the screen update, not the age of the posts.
+
+Public feeds are collected about every 5 minutes. Refreshing more often shows the same posts until the next collection.
+
+### Menu
+
+**Monitor**
+
+- **Overview** — counts of alerts, organizations, and narrative groups, plus a chart of where posts came from (RSS, Reddit, CISA, NVD, or synthetic demo posts).
+- **Alerts** — the warnings. Open one to see the score, why it was flagged, and the posts used as evidence. Search and filter by category, organization, or source. Clear filters to see the full list again.
+- **Narratives** — groups of similar posts. Each group has a title, a short summary, the organizations and categories involved, and a few example posts.
+
+**Watchlist**
+
+- **Organizations** — the companies and agencies being watched. Search by name or filter by sector. Click one to select it.
+- **Org Detail** — the selected organization’s activity, risk brief, and related posts. If none is selected, pick one under Organizations first.
+- **Org Trend** — a day-by-day chart of how often that organization is mentioned.
+
+**Analytics**
+
+- **Categories** — how many posts fall into each story type (ransomware, phishing, zero-day, and so on).
+- **Volume** — how many posts arrived each day, so you can see a burst of chatter.
+
+Empty screens say that no public posts have been collected yet. Use Refresh. They do not ask you to run commands on your computer.
+
 ## Portfolio presentation
 
 **Pitch:** A local-first cybersecurity narrative intelligence MVP that turns public chatter into explainable early-warning alerts for watchlist organizations.
@@ -210,6 +247,8 @@ Current deployment:
 - Dashboard: [https://cyber-narrative-radar-web.onrender.com](https://cyber-narrative-radar-web.onrender.com)
 - API health: [https://cyber-narrative-radar-api.onrender.com/api/health](https://cyber-narrative-radar-api.onrender.com/api/health)
 
+The dashboard status bar reads `GET /api/ingest/status`. **Data collected** uses `last_success_at` from the current process, or `newest_post_at` (the latest `posts.published_at`) after a restart. Redeploy both the API and the static site for this status bar to show on the live URL.
+
 Optional: replace the default SQLite `DATABASE_URL` with Render Postgres in the API service settings for durable storage.
 
 ### Option B — Railway backend (stronger API option)
@@ -335,6 +374,7 @@ Posts are labeled `source=synthetic`. Leave this process stopped for normal RSS/
 - [ ] Organizations: search/sector filters work; selecting an org updates Detail (risk brief) + Trend
 - [ ] Narratives: clusters show title, count, summary, orgs/categories, top posts
 - [ ] Overview KPIs, source mix, and charts render without console errors
+- [ ] Status bar shows **View refreshed** and **Data collected**, each with a date
 - [ ] CORS works between deployed frontend and API (`FRONTEND_URL` / `VITE_API_BASE_URL` set)
 - [ ] Portfolio walkthrough ready: alert → org risk brief → narrative cluster explainability
 - [ ] Optional: record Loom using `docs/DEMO_SCRIPT.md`
