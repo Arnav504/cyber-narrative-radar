@@ -8,7 +8,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import EmptyCollection from "../components/EmptyCollection";
 import FreshnessStamp from "../components/FreshnessStamp";
+import { visitorLoadMessage } from "../lib/loadError";
 import { useDashboardRefresh } from "../context/DashboardRefreshContext";
 import { useSelectedOrganization } from "../context/OrganizationContext";
 import { DEFAULT_POLL_INTERVAL_MS, usePolling } from "../hooks/usePolling";
@@ -56,7 +58,7 @@ export default function OrganizationTrendPage() {
     } catch (err) {
       setMetrics(null);
       setError(
-        err instanceof Error ? err.message : "Failed to load organization timeseries",
+        visitorLoadMessage(err),
       );
     } finally {
       hasLoadedRef.current = true;
@@ -92,7 +94,7 @@ export default function OrganizationTrendPage() {
   }
 
   if (error && !metrics) {
-    return <p className="status-line error">Organization trend error: {error}</p>;
+    return <p className="status-line error">{error}</p>;
   }
 
   const points = metrics?.points ?? [];
@@ -118,13 +120,9 @@ export default function OrganizationTrendPage() {
       </div>
 
       {points.length === 0 ? (
-        <section className="card empty-state">
-          <strong>No timeseries points yet</strong>
-          <p>
-            No posts matched <code>{selected.slug}</code>. Seed or ingest data that
-            mentions this organization, then refresh.
-          </p>
-        </section>
+        <EmptyCollection title="No timeseries points yet">
+          No posts matched {selected.name} yet.
+        </EmptyCollection>
       ) : (
         <section className={`card chart-card${refreshing ? " is-refreshing" : ""}`}>
           <h3>Mentions per day</h3>

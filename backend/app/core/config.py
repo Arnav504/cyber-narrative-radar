@@ -87,6 +87,11 @@ class Settings(BaseSettings):
         description="Optional Reddit app client secret for OAuth",
         validation_alias=AliasChoices("REDDIT_CLIENT_SECRET", "reddit_client_secret"),
     )
+    reddit_user_agent: str = Field(
+        default="script:cyber-narrative-radar:0.1 (by /u/cyber_narrative_radar)",
+        description="Reddit-required User-Agent string",
+        validation_alias=AliasChoices("REDDIT_USER_AGENT", "reddit_user_agent"),
+    )
 
     @field_validator("frontend_url")
     @classmethod

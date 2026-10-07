@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import FreshnessStamp from "../components/FreshnessStamp";
+import { visitorLoadMessage } from "../lib/loadError";
 import { useDashboardRefresh } from "../context/DashboardRefreshContext";
 import { DEFAULT_POLL_INTERVAL_MS, usePolling } from "../hooks/usePolling";
 import { LIVE_RESPONSIVE_PROPS, LIVE_SERIES_PROPS } from "../lib/chartLive";
@@ -69,7 +70,7 @@ export default function OverviewPage() {
       setError(null);
       notifyUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load overview");
+      setError(visitorLoadMessage(err));
     } finally {
       hasLoadedRef.current = true;
       setLoading(false);
@@ -84,7 +85,7 @@ export default function OverviewPage() {
   }
 
   if (error && !data) {
-    return <p className="status-line error">Overview error: {error}</p>;
+    return <p className="status-line error">{error}</p>;
   }
 
   const health = data?.health ?? null;
@@ -117,8 +118,8 @@ export default function OverviewPage() {
         <div>
           <h2>Overview</h2>
           <p>
-            Local MVP snapshot of alerts, watchlist organizations, narrative clusters,
-            and ingest source mix.
+            Watchlist snapshot of alerts, organizations, narrative clusters, and the
+            public source mix.
           </p>
         </div>
         <div className="page-header-freshness">
@@ -174,7 +175,7 @@ export default function OverviewPage() {
         </div>
 
         {chartData.length === 0 ? (
-          <p className="muted">No posts yet — seed or run ingest to populate sources.</p>
+          <p className="muted">No public posts yet.</p>
         ) : (
           <>
             <div className="chart-frame chart-frame-compact">

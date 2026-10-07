@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from "react";
+import EmptyCollection from "../components/EmptyCollection";
 import FreshnessStamp from "../components/FreshnessStamp";
+import { visitorLoadMessage } from "../lib/loadError";
 import { useDashboardRefresh } from "../context/DashboardRefreshContext";
 import { DEFAULT_POLL_INTERVAL_MS, usePolling } from "../hooks/usePolling";
 import {
@@ -73,7 +75,7 @@ export default function AlertsPage() {
       setError(null);
       notifyUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load alerts");
+      setError(visitorLoadMessage(err));
     } finally {
       hasLoadedRef.current = true;
       setLoading(false);
@@ -97,7 +99,7 @@ export default function AlertsPage() {
   }
 
   if (error && alerts.length === 0) {
-    return <p className="status-line error">Alerts error: {error}</p>;
+    return <p className="status-line error">{error}</p>;
   }
 
   return (
@@ -190,29 +192,23 @@ export default function AlertsPage() {
         )}
       </section>
 
-      {error && <p className="status-line error">Alerts error: {error}</p>}
+      {error && <p className="status-line error">{error}</p>}
 
-      {alerts.length === 0 ? (
+      {alerts.length === 0 && filtersActive ? (
         <section className="card empty-state">
-          <strong>{filtersActive ? "No matching alerts" : "No alerts yet"}</strong>
+          <strong>No matching alerts</strong>
           <p>
-            {filtersActive ? (
-              <>
-                Try a broader search or filter — or{" "}
-                <button type="button" className="text-btn" onClick={clearFilters}>
-                  clear filters
-                </button>
-                .
-              </>
-            ) : (
-              <>
-                Seed the local demo database, then refresh this page. From{" "}
-                <code>backend/</code>, run{" "}
-                <code>PYTHONPATH=. python -m app.tasks.seed_demo_data</code>.
-              </>
-            )}
+            Try a broader search or filter — or{" "}
+            <button type="button" className="text-btn" onClick={clearFilters}>
+              clear filters
+            </button>
+            .
           </p>
         </section>
+      ) : alerts.length === 0 ? (
+        <EmptyCollection title="No alerts yet">
+          No public posts have produced alerts yet.
+        </EmptyCollection>
       ) : (
         <div className={`stack${refreshing ? " is-refreshing" : ""}`}>
           {alerts.map((alert) => (

@@ -1,7 +1,8 @@
-"""Official Reddit public JSON / optional OAuth collector.
+"""Official Reddit OAuth / public JSON collector.
 
-Uses Reddit's documented HTTP JSON endpoints with a descriptive User-Agent.
-Optional app-only OAuth (client credentials) when REDDIT_CLIENT_ID/SECRET are set.
+Reddit frequently returns HTTP 403 for anonymous ``www.reddit.com/...json``
+requests. Prefer app-only OAuth (``REDDIT_CLIENT_ID`` + ``REDDIT_CLIENT_SECRET``)
+via ``oauth.reddit.com``.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import httpx
 
 from app.core.config import settings
 
-USER_AGENT = "cyber-narrative-radar/0.1 (portfolio MVP; local-first)"
+DEFAULT_USER_AGENT = "script:cyber-narrative-radar:0.1 (by /u/cyber_narrative_radar)"
 PUBLIC_BASE = "https://www.reddit.com"
 OAUTH_BASE = "https://oauth.reddit.com"
 TOKEN_URL = "https://www.reddit.com/api/v1/access_token"
@@ -24,6 +25,13 @@ DEFAULT_SUBREDDITS: tuple[str, ...] = (
     "netsec",
     "cybersecurity",
     "blueteamsec",
+)
+
+_OAUTH_HINT = (
+    "[reddit] Tip: anonymous .json is often 403-blocked. Create a free Reddit app at "
+    "https://www.reddit.com/prefs/apps (type: script), then set "
+    "REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in backend/.env — "
+    "or set REDDIT_ENABLED=0 to skip Reddit."
 )
 
 
@@ -84,19 +92,19 @@ def _normalize_listing_children(payload: dict[str, Any], subreddit: str) -> list
 
 
 class RedditClient:
-    """Thin Reddit HTTP client with optional app-only OAuth."""
+    """Thin Reddit HTTP client. OAuth app-only auth is strongly preferred."""
 
     def __init__(
         self,
         *,
         client_id: str | None = None,
         client_secret: str | None = None,
-        user_agent: str = USER_AGENT,
+        user_agent: str | None = None,
         request_pause_seconds: float = 1.25,
     ) -> None:
         self.client_id = (client_id or "").strip()
         self.client_secret = (client_secret or "").strip()
-        self.user_agent = user_agent
+        self.user_agent = (user_agent or DEFAULT_USER_AGENT).strip() or DEFAULT_USER_AGENT
         self.request_pause_seconds = max(0.0, request_pause_seconds)
         self._token: str | None = None
 
@@ -122,7 +130,12 @@ class RedditClient:
             auth=(self.client_id, self.client_secret),
             headers={"User-Agent": self.user_agent},
         )
-        response.raise_for_status()
+        if response.status_code >= 400:
+            raise RuntimeError(
+                f"Reddit OAuth token failed ({response.status_code}): "
+                f"{response.text[:200]}. Check REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET "
+                f"and User-Agent."
+            )
         payload = response.json()
         token = str(payload.get("access_token") or "").strip()
         if not token:
@@ -158,6 +171,14 @@ class RedditClient:
                     params={"limit": limit, "raw_json": 1},
                     headers=self._headers(),
                 )
+
+            if response.status_code == 403:
+                mode = "OAuth" if self.uses_oauth else "anonymous .json"
+                raise httpx.HTTPStatusError(
+                    f"403 Blocked via {mode} for r/{name}",
+                    request=response.request,
+                    response=response,
+                )
             response.raise_for_status()
             payload = response.json()
 
@@ -188,9 +209,17 @@ def fetch_reddit_entries(
     client = RedditClient(
         client_id=settings.reddit_client_id,
         client_secret=settings.reddit_client_secret,
+        user_agent=settings.reddit_user_agent,
     )
+    if not client.uses_oauth:
+        print(
+            "[reddit] No REDDIT_CLIENT_ID/SECRET set — using anonymous .json "
+            "(often 403). Prefer OAuth for reliable ingest."
+        )
+
     targets = subreddits if subreddits is not None else resolve_subreddits()
     collected: list[RedditEntry] = []
+    saw_403 = False
     for name in targets:
         try:
             collected.extend(
@@ -198,4 +227,9 @@ def fetch_reddit_entries(
             )
         except Exception as exc:  # noqa: BLE001 - keep multi-sub ingest resilient
             print(f"[reddit] failed to fetch r/{name}: {exc}")
+            if "403" in str(exc):
+                saw_403 = True
+
+    if saw_403 and not client.uses_oauth:
+        print(_OAUTH_HINT)
     return collected

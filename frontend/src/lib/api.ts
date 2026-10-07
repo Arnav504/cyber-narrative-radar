@@ -213,6 +213,17 @@ export function fetchHealth(): Promise<HealthResponse> {
   return getJson<HealthResponse>("/api/health");
 }
 
+export type IngestStatus = {
+  running: boolean;
+  last_success_at: string | null;
+  newest_post_at: string | null;
+  last_error: string | null;
+};
+
+export function fetchIngestStatus(): Promise<IngestStatus> {
+  return getJson<IngestStatus>("/api/ingest/status");
+}
+
 export type AlertFilters = {
   search?: string;
   category?: string;

@@ -1,5 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import EmptyCollection from "../components/EmptyCollection";
 import FreshnessStamp from "../components/FreshnessStamp";
+import { visitorLoadMessage } from "../lib/loadError";
 import { useDashboardRefresh } from "../context/DashboardRefreshContext";
 import { useSelectedOrganization } from "../context/OrganizationContext";
 import { DEFAULT_POLL_INTERVAL_MS, usePolling } from "../hooks/usePolling";
@@ -72,7 +74,7 @@ export default function OrganizationsPage() {
       setError(null);
       notifyUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load organizations");
+      setError(visitorLoadMessage(err));
     } finally {
       hasLoadedRef.current = true;
       setLoading(false);
@@ -103,7 +105,7 @@ export default function OrganizationsPage() {
     } catch (err) {
       setDrilldown(null);
       setDrilldownError(
-        err instanceof Error ? err.message : "Failed to load organization drilldown",
+        visitorLoadMessage(err),
       );
     } finally {
       drilldownLoadedRef.current = true;
@@ -116,19 +118,12 @@ export default function OrganizationsPage() {
     deps: [selectedId, selectedSlug, refreshVersion],
   });
 
-  const emptyMessage = useMemo(() => {
-    if (filtersActive) {
-      return "No organizations match the current search or sector filter.";
-    }
-    return "Seed the local database first. From backend/, run PYTHONPATH=. python -m app.tasks.seed_demo_data.";
-  }, [filtersActive]);
-
   if (loading && organizations.length === 0) {
     return <p className="status-line">Loading organizations…</p>;
   }
 
   if (error && organizations.length === 0) {
-    return <p className="status-line error">Organizations error: {error}</p>;
+    return <p className="status-line error">{error}</p>;
   }
 
   return (
@@ -198,11 +193,16 @@ export default function OrganizationsPage() {
         )}
       </section>
 
-      {organizations.length === 0 ? (
+      {organizations.length === 0 && filtersActive ? (
         <section className="card empty-state">
-          <strong>{filtersActive ? "No matching organizations" : "No organizations yet"}</strong>
-          <p>{emptyMessage}</p>
+          <strong>No matching organizations</strong>
+          <p>No organizations match the current search or sector filter.</p>
         </section>
+      ) : organizations.length === 0 ? (
+        <EmptyCollection title="No organizations yet">
+          No organizations are on the watchlist yet. They appear after public posts
+          mention a tracked organization.
+        </EmptyCollection>
       ) : (
         <div className={`stack${refreshing ? " is-refreshing" : ""}`}>
           {organizations.map((org) => {

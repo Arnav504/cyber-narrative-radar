@@ -2,8 +2,14 @@
 
 from datetime import datetime, timezone
 
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
 from app.core.config import Settings
+from app.db.base import Base
+from app.db.models import Post
 from app.services.ingest_status import IngestStatusTracker
+from app.services.post_freshness import format_utc_timestamp, newest_post_published_at
 
 
 def test_live_ingest_env_flag_parsing() -> None:
@@ -35,6 +41,43 @@ def test_ingest_status_tracker_lifecycle() -> None:
     assert snap["last_score_stats"]["alerts_upserted"] == 1
     assert snap["last_error"] is None
     assert snap["next_run_at"] == "2026-07-23T13:00:00Z"
+
+
+def _session() -> Session:
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    return sessionmaker(bind=engine)()
+
+
+def test_newest_post_published_at_uses_latest_post() -> None:
+    db = _session()
+    older = datetime(2026, 7, 1, 12, 0, tzinfo=timezone.utc)
+    newer = datetime(2026, 10, 7, 15, 4, tzinfo=timezone.utc)
+    db.add(
+        Post(
+            id="post-old",
+            source="rss",
+            title="Older advisory",
+            published_at=older,
+        )
+    )
+    db.add(
+        Post(
+            id="post-new",
+            source="rss",
+            title="Newer advisory",
+            published_at=newer,
+        )
+    )
+    db.commit()
+
+    assert format_utc_timestamp(newest_post_published_at(db)) == "2026-10-07T15:04:00Z"
+
+
+def test_newest_post_published_at_empty_database() -> None:
+    db = _session()
+    assert newest_post_published_at(db) is None
+    assert format_utc_timestamp(None) is None
 
 
 def test_ingest_status_records_errors() -> None:

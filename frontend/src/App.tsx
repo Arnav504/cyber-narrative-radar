@@ -1,7 +1,8 @@
-import { useState } from "react";
-import FreshnessStamp from "./components/FreshnessStamp";
+import { useEffect, useState } from "react";
 import {
   DashboardRefreshProvider,
+  formatCollectedAt,
+  formatLastUpdated,
   useDashboardRefresh,
 } from "./context/DashboardRefreshContext";
 import { OrganizationProvider } from "./context/OrganizationContext";
@@ -60,16 +61,43 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+function shortIngestError(message: string): string {
+  const trimmed = message.replace(/\s+/g, " ").trim();
+  if (trimmed.length <= 160) {
+    return trimmed;
+  }
+  return `${trimmed.slice(0, 157)}…`;
+}
+
 function DashboardToolbar() {
-  const { refresh } = useDashboardRefresh();
+  const { refresh, lastUpdated, dataCollectedAt, ingestRunning, ingestError } =
+    useDashboardRefresh();
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setNow(new Date());
+    }, 5_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   return (
     <header className="dashboard-toolbar" aria-label="Dashboard status">
       <div className="dashboard-toolbar-status">
-        <FreshnessStamp variant="header" />
-        <p className="dashboard-toolbar-hint">
-          Auto-poll every 15s · live SSE when available · Refresh reloads this view
+        <p className="freshness-stamp freshness-stamp-header">
+          View refreshed: {formatLastUpdated(lastUpdated, now)}
         </p>
+        <p className="freshness-stamp freshness-stamp-header">
+          Data collected: {formatCollectedAt(dataCollectedAt, now)}
+        </p>
+        {ingestRunning ? (
+          <p className="dashboard-toolbar-hint">Collecting public feeds…</p>
+        ) : null}
+        {!ingestRunning && ingestError ? (
+          <p className="dashboard-toolbar-alert">
+            Last collection failed: {shortIngestError(ingestError)}
+          </p>
+        ) : null}
       </div>
       <button
         type="button"

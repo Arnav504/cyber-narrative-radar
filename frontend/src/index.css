@@ -155,6 +155,12 @@ code {
   font-size: 0.78rem;
 }
 
+.dashboard-toolbar-alert {
+  margin: 0;
+  color: var(--warn-ink);
+  font-size: 0.78rem;
+}
+
 .freshness-stamp {
   margin: 0;
   color: var(--ink-muted);
@@ -671,6 +677,15 @@ code {
   margin: 0;
   max-width: 42rem;
   line-height: 1.6;
+}
+
+.empty-state-collected,
+.empty-state-view {
+  margin-top: 8px;
+}
+
+.empty-state-actions {
+  margin-top: 14px;
 }
 
 .chart-card h3 {

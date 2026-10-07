@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import FreshnessStamp from "../components/FreshnessStamp";
+import { visitorLoadMessage } from "../lib/loadError";
 import { useDashboardRefresh } from "../context/DashboardRefreshContext";
 import { useSelectedOrganization } from "../context/OrganizationContext";
 import { DEFAULT_POLL_INTERVAL_MS, usePolling } from "../hooks/usePolling";
@@ -71,7 +72,7 @@ export default function OrganizationDetailPage() {
       setDetail(null);
       setBrief(null);
       setError(
-        err instanceof Error ? err.message : "Failed to load organization detail",
+        visitorLoadMessage(err),
       );
     } finally {
       hasLoadedRef.current = true;
@@ -107,7 +108,7 @@ export default function OrganizationDetailPage() {
   }
 
   if (error && !detail) {
-    return <p className="status-line error">Organization detail error: {error}</p>;
+    return <p className="status-line error">{error}</p>;
   }
 
   if (!detail) {

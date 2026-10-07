@@ -8,7 +8,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import EmptyCollection from "../components/EmptyCollection";
 import FreshnessStamp from "../components/FreshnessStamp";
+import { visitorLoadMessage } from "../lib/loadError";
 import { useDashboardRefresh } from "../context/DashboardRefreshContext";
 import { DEFAULT_POLL_INTERVAL_MS, usePolling } from "../hooks/usePolling";
 import {
@@ -45,7 +47,7 @@ export default function CategoryChartPage() {
       setError(null);
       notifyUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load category metrics");
+      setError(visitorLoadMessage(err));
     } finally {
       hasLoadedRef.current = true;
       setLoading(false);
@@ -60,7 +62,7 @@ export default function CategoryChartPage() {
   }
 
   if (error && !metrics) {
-    return <p className="status-line error">Categories error: {error}</p>;
+    return <p className="status-line error">{error}</p>;
   }
 
   const categories = metrics?.categories ?? [];
@@ -76,8 +78,8 @@ export default function CategoryChartPage() {
         <div>
           <h2>Category Chart</h2>
           <p>
-            Post volume by narrative category from the local database — useful for spotting
-            concentrated chatter themes.
+            Post volume by narrative category — useful for spotting concentrated chatter
+            themes.
           </p>
         </div>
         <div className="page-header-freshness">
@@ -90,14 +92,9 @@ export default function CategoryChartPage() {
       </div>
 
       {chartData.length === 0 ? (
-        <section className="card empty-state">
-          <strong>No category data yet</strong>
-          <p>
-            Ingest or seed posts first, then refresh. From <code>backend/</code>, run{" "}
-            <code>PYTHONPATH=. python -m app.tasks.ingest_rss</code> or{" "}
-            <code>PYTHONPATH=. python -m app.tasks.seed_demo_data</code>.
-          </p>
-        </section>
+        <EmptyCollection title="No category data yet">
+          No public posts have been collected yet.
+        </EmptyCollection>
       ) : (
         <>
           <section className={`card chart-card${refreshing ? " is-refreshing" : ""}`}>

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.db.session import get_db
 from app.services.ingest_status import ingest_status
 from app.services.live_ingest import run_ingest_cycle
+from app.services.post_freshness import format_utc_timestamp, newest_post_published_at
 
 router = APIRouter(prefix="/ingest", tags=["ingest"])
 
@@ -22,6 +25,10 @@ class IngestStatusResponse(BaseModel):
     last_started_at: str | None = None
     last_finished_at: str | None = None
     last_success_at: str | None = None
+    newest_post_at: str | None = Field(
+        default=None,
+        description="Newest posts.published_at in the database; survives process restart",
+    )
     next_run_at: str | None = None
     last_error: str | None = None
     last_stats: dict = Field(default_factory=dict)
@@ -40,7 +47,7 @@ class IngestRunAccepted(BaseModel):
 
 
 @router.get("/status", response_model=IngestStatusResponse)
-def get_ingest_status() -> IngestStatusResponse:
+def get_ingest_status(db: Session = Depends(get_db)) -> IngestStatusResponse:
     """Return the latest scheduled/manual ingest status."""
     snap = ingest_status.snapshot()
     return IngestStatusResponse(
@@ -51,6 +58,7 @@ def get_ingest_status() -> IngestStatusResponse:
         last_started_at=snap.get("last_started_at"),
         last_finished_at=snap.get("last_finished_at"),
         last_success_at=snap.get("last_success_at"),
+        newest_post_at=format_utc_timestamp(newest_post_published_at(db)),
         next_run_at=snap.get("next_run_at"),
         last_error=snap.get("last_error"),
         last_stats=dict(snap.get("last_stats") or {}),

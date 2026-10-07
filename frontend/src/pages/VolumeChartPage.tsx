@@ -8,7 +8,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import EmptyCollection from "../components/EmptyCollection";
 import FreshnessStamp from "../components/FreshnessStamp";
+import { visitorLoadMessage } from "../lib/loadError";
 import { useDashboardRefresh } from "../context/DashboardRefreshContext";
 import { DEFAULT_POLL_INTERVAL_MS, usePolling } from "../hooks/usePolling";
 import { fetchVolumeMetrics, type VolumeMetricsResponse } from "../lib/api";
@@ -35,7 +37,7 @@ export default function VolumeChartPage() {
       setError(null);
       notifyUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load volume metrics");
+      setError(visitorLoadMessage(err));
     } finally {
       hasLoadedRef.current = true;
       setLoading(false);
@@ -50,7 +52,7 @@ export default function VolumeChartPage() {
   }
 
   if (error && !metrics) {
-    return <p className="status-line error">Volume error: {error}</p>;
+    return <p className="status-line error">{error}</p>;
   }
 
   const points = metrics?.points ?? [];
@@ -61,8 +63,7 @@ export default function VolumeChartPage() {
         <div>
           <h2>Volume Chart</h2>
           <p>
-            Daily post volume from the local database — a simple timeline for spotting
-            chatter bursts.
+            Daily post volume — a simple timeline for spotting chatter bursts.
           </p>
         </div>
         <div className="page-header-freshness">
@@ -75,14 +76,9 @@ export default function VolumeChartPage() {
       </div>
 
       {points.length === 0 ? (
-        <section className="card empty-state">
-          <strong>No volume data yet</strong>
-          <p>
-            Ingest or seed posts first, then refresh. From <code>backend/</code>, run{" "}
-            <code>PYTHONPATH=. python -m app.tasks.ingest_rss</code> or{" "}
-            <code>PYTHONPATH=. python -m app.tasks.seed_demo_data</code>.
-          </p>
-        </section>
+        <EmptyCollection title="No volume data yet">
+          No public posts have been collected yet.
+        </EmptyCollection>
       ) : (
         <section className={`card chart-card${refreshing ? " is-refreshing" : ""}`}>
           <h3>Posts per day</h3>

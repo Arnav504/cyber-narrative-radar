@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from "react";
+import EmptyCollection from "../components/EmptyCollection";
 import FreshnessStamp from "../components/FreshnessStamp";
+import { visitorLoadMessage } from "../lib/loadError";
 import { useDashboardRefresh } from "../context/DashboardRefreshContext";
 import { DEFAULT_POLL_INTERVAL_MS, usePolling } from "../hooks/usePolling";
 import { fetchNarratives, type NarrativeCluster } from "../lib/api";
@@ -43,7 +45,7 @@ export default function NarrativeExplorerPage() {
       setError(null);
       notifyUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load narratives");
+      setError(visitorLoadMessage(err));
     } finally {
       hasLoadedRef.current = true;
       setLoading(false);
@@ -58,7 +60,7 @@ export default function NarrativeExplorerPage() {
   }
 
   if (error && clusters.length === 0) {
-    return <p className="status-line error">Narratives error: {error}</p>;
+    return <p className="status-line error">{error}</p>;
   }
 
   const totalPosts = clusters.reduce((sum, cluster) => sum + cluster.count, 0);
@@ -84,13 +86,9 @@ export default function NarrativeExplorerPage() {
       </div>
 
       {clusters.length === 0 ? (
-        <section className="card empty-state">
-          <strong>No narrative clusters yet</strong>
-          <p>
-            Ingest or seed posts, then refresh. Clustering needs at least one
-            non-empty post in the local database.
-          </p>
-        </section>
+        <EmptyCollection title="No narrative clusters yet">
+          Clusters appear after public posts are collected.
+        </EmptyCollection>
       ) : (
         <div className={`stack${refreshing ? " is-refreshing" : ""}`}>
           {clusters.map((cluster) => {
