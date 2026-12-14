@@ -13,12 +13,16 @@ from app.db.session import init_db
 from app.services.events import event_bus
 from app.services.ingest_status import ingest_status
 from app.services.live_ingest import live_ingest_loop
+from app.services.watchlist import ensure_default_watchlist
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Create tables, bind the event bus, and optionally start live RSS ingest."""
+    """Create tables, ensure the watchlist, and optionally start live RSS ingest."""
     init_db()
+    # Ephemeral SQLite (Render free tier) loses rows on restart. Recreate any
+    # missing watchlist organizations without reseeding posts or alerts.
+    ensure_default_watchlist()
     event_bus.bind_loop(asyncio.get_running_loop())
     ingest_status.configure(
         enabled=settings.live_ingest_enabled,

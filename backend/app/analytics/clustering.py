@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from sklearn.cluster import KMeans
 from sklearn.feature_extraction.text import TfidfVectorizer
 
+from app.analytics.html_text import to_plain_text
+
 
 @dataclass(frozen=True)
 class ClusterPost:
@@ -72,7 +74,8 @@ def cluster_posts(
             post_id, text = item.id, item.text
         else:
             post_id, text = item
-        cleaned = " ".join((text or "").split())
+        # Drop RSS markup before TF-IDF so tag names are not cluster labels.
+        cleaned = to_plain_text(text)
         if not cleaned:
             continue
         normalized.append(ClusterPost(id=str(post_id), text=cleaned))

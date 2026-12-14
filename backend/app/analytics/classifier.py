@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.analytics.html_text import to_plain_text
+
 # Canonical narrative labels from AGENTS.md
 NARRATIVE_CATEGORIES: tuple[str, ...] = (
     "Data breach",
@@ -106,7 +108,7 @@ def score_text(text: str) -> dict[str, float]:
     Longer keyword matches count slightly more so specific phrases beat
     single generic tokens when both appear.
     """
-    normalized = _normalize(text)
+    normalized = _normalize(to_plain_text(text))
     if not normalized:
         return {category: 0.0 for category in NARRATIVE_CATEGORIES}
 
@@ -129,7 +131,8 @@ def classify_text(text: str, *, min_score: float = 1.0) -> ClassificationResult:
 
     Returns label \"Unclassified\" when no category reaches ``min_score``.
     """
-    category_scores = score_text(text)
+    plain = to_plain_text(text)
+    category_scores = score_text(plain)
     best_label = max(category_scores, key=category_scores.get)
     best_score = category_scores[best_label]
 
@@ -141,7 +144,7 @@ def classify_text(text: str, *, min_score: float = 1.0) -> ClassificationResult:
             category_scores=category_scores,
         )
 
-    normalized = _normalize(text)
+    normalized = _normalize(plain)
     matched = tuple(
         keyword
         for keyword in CATEGORY_KEYWORDS[best_label]

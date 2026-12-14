@@ -72,6 +72,19 @@ def test_score_text_is_deterministic() -> None:
     assert set(first) == set(NARRATIVE_CATEGORIES)
 
 
+def test_classifies_ransomware_phrase_split_by_html() -> None:
+    result = classify_text(
+        "<div><p>LockBit ransomware and a payment&nbsp;demand</p>"
+        "<ul><li>encryption</li></ul></div>"
+    )
+    assert result.label == "Ransomware"
+    assert "ransomware" in result.matched_keywords
+    assert "payment demand" in result.matched_keywords
+    assert "td" not in result.matched_keywords
+    assert "div" not in result.matched_keywords
+    assert "nbsp" not in result.matched_keywords
+
+
 def test_specific_phrase_can_outrank_generic_token() -> None:
     # "supply chain" (2-word weight) should beat a lone weak hit elsewhere.
     result = classify_text(
