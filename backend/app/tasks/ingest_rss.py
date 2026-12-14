@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.analytics.classifier import classify_text
+from app.analytics.html_text import to_plain_text
 from app.analytics.cve import cve_ids_to_json, extract_cve_ids
 from app.collectors.rss import RssEntry, fetch_rss_entries
 from app.core.config import settings
@@ -81,10 +82,6 @@ class InferredEntities:
 def _post_id(source_name: str, external_id: str) -> str:
     digest = hashlib.sha256(f"{source_name}|{external_id}".encode("utf-8")).hexdigest()[:20]
     return f"rss-{digest}"
-
-
-def _combined_text(entry: RssEntry) -> str:
-    return f"{entry.title}\n{entry.content}"
 
 
 def infer_organizations_and_sectors(
@@ -160,7 +157,9 @@ def compute_severity_score(
 
 def upsert_rss_entry(db: Session, entry: RssEntry, watchlist: list[Organization]) -> str:
     """Insert or update a Post from one normalized RSS entry. Returns action label."""
-    text = _combined_text(entry)
+    title = to_plain_text(entry.title)[:512] or "Untitled"
+    content = to_plain_text(entry.content)
+    text = f"{title}\n{content}"
     classification = classify_text(text)
     entities = infer_organizations_and_sectors(text, watchlist)
     cve_ids = extract_cve_ids(text)
@@ -189,8 +188,8 @@ def upsert_rss_entry(db: Session, entry: RssEntry, watchlist: list[Organization]
 
     existing = _existing_post(db, "rss", entry.external_id)
     if existing is not None:
-        existing.title = entry.title
-        existing.content = entry.content
+        existing.title = title
+        existing.content = content
         existing.url = entry.url
         existing.published_at = published_at
         existing.organization_mentions = organization_mentions
@@ -207,8 +206,8 @@ def upsert_rss_entry(db: Session, entry: RssEntry, watchlist: list[Organization]
             id=_post_id(entry.source_name, entry.external_id),
             source="rss",
             external_id=entry.external_id,
-            title=entry.title,
-            content=entry.content,
+            title=title,
+            content=content,
             url=entry.url,
             published_at=published_at,
             organization_mentions=organization_mentions,
@@ -244,6 +243,14 @@ def ingest_rss(
 
     db = SessionLocal()
     try:
+        # Watchlist rows must exist before tagging. Insert is idempotent and
+        # does not reset posts, alerts, or narratives.
+        from app.services.watchlist import ensure_watchlist_organizations
+
+        inserted_orgs = ensure_watchlist_organizations(db)
+        db.commit()
+        if inserted_orgs:
+            print(f"[watchlist] inserted {inserted_orgs} organization(s)")
         watchlist = list(db.scalars(select(Organization)).all())
 
         for source in sources:

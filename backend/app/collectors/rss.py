@@ -11,6 +11,7 @@ from typing import Any
 import feedparser
 import httpx
 
+from app.analytics.html_text import to_plain_text
 from app.services.rss_sources import RssSource
 
 USER_AGENT = "CyberNarrativeRadar/0.1 (+https://github.com/local; portfolio MVP)"
@@ -124,7 +125,7 @@ def fetch_rss_entries(source: RssSource, *, max_entries: int | None = None) -> l
     normalized: list[RssEntry] = []
 
     for entry in raw_entries:
-        title = str(entry.get("title") or "Untitled").strip() or "Untitled"
+        title = to_plain_text(str(entry.get("title") or ""))[:512] or "Untitled"
         link = entry.get("link")
         url = link.strip() if isinstance(link, str) and link.strip() else None
         external_id = _entry_external_id(entry, fallback_title=title)
@@ -133,7 +134,7 @@ def fetch_rss_entries(source: RssSource, *, max_entries: int | None = None) -> l
                 source_name=source.name,
                 external_id=external_id,
                 title=title[:512],
-                content=_entry_content(entry),
+                content=to_plain_text(_entry_content(entry)),
                 url=url[:1024] if url else None,
                 published_at=parse_published_at(entry, fallback=fetched_at),
             )
